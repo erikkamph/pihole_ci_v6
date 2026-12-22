@@ -1,0 +1,74 @@
+{
+    "config": {
+        "flow_title": "Benutzerdefinierte Integration für Pi-hole V6 einrichten",
+        "step": {
+            "user": {
+                "title": "Schritt 1. Instanzname",
+                "data": {
+                    "name": "Name der Pi-hole-Instanz"
+                }
+            },
+            "host": {
+                "title": "Schritt 2. Angaben zur Instanz",
+                "data": {
+                    "host": "IP-Adresse, Domain oder Hostname",
+                    "scheme": "Schema:",
+                    "location": "API-Pfad, z. B. /api, aber ohne führenden Schrägstrich",
+                    "port": "Port, auf dem Pi-hole erreichbar ist",
+                    "verify_ssl": "SSL-Zertifikat prüfen"
+                }
+            },
+            "api": {
+                "title": "Schritt 3. Anmeldung an der Instanz",
+                "data": {
+                    "api_key": "API-Schlüssel oder Passwort"
+                }
+            }
+        }
+    },
+    "services": {
+        "disable": {
+            "name": "Deaktivieren",
+            "description": "Deaktiviert Pi-hole für die angegebene Dauer.",
+            "fields": {
+                "duration": {
+                    "name": "Dauer",
+                    "description": "Zeitraum, für den Pi-hole deaktiviert werden soll."
+                }
+            }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "core": {
+                "name": "Pi-hole-Core-Version"
+            },
+            "ftl": {
+                "name": "Pi-hole-FTL-Version"
+            },
+            "web": {
+                "name": "Pi-hole-Webversion"
+            },
+            "active_clients": {
+                "name": "Aktive Clients"
+            },
+            "gravity_size": {
+                "name": "Durch Gravity blockierte Domains"
+            },
+            "queries_total": {
+                "name": "Anfragen der letzten 24 Stunden"
+            },
+            "queries_blocked": {
+                "name": "Blockierte Anfragen der letzten 24 Stunden"
+            },
+            "queries_percent_blocked": {
+                "name": "Anteil blockierter Anfragen"
+            }
+        }
+    },
+    "system_health": {
+        "info": {
+            "can_reach_server": "Pi-hole erreichbar"
+        }
+    }
+}
