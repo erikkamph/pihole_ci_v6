@@ -40,29 +40,66 @@
     },
     "entity": {
         "sensor": {
+            "hole_blocking": {
+                "name": "Pi-Hole Blocking"
+            },
             "core": {
-                "name": "Pi-Hole core version"
+                "name": "Core Local Version"
             },
             "ftl": {
-                "name": "Pi-Hole ftl version"
+                "name": "FTL Local Version"
             },
             "web": {
-                "name": "Pi-Hole web version"
+                "name": "Web Local Version"
             },
             "active_clients": {
-                "name": "Active clients"
+                "name": "Active clients (last 24 hours)"
             },
-            "gravity_size": {
-                "name": "Domains blocked by Gravity"
+            "total_clients": {
+                "name": "Total clients"
             },
-            "queries_total": {
-                "name": "Queries made last 24 hours"
+            "total_queries": {
+                "name": "Total queries made"
             },
-            "queries_blocked": {
-                "name": "Queries blocked last 24 hours"
+            "blocked_queries": {
+                "name": "Blocked queries"
             },
-            "queries_percent_blocked": {
+            "blocked_percentage": {
                 "name": "Percentage of queries blocked"
+            },
+            "forwarded_queries": {
+                "name": "Number of queries forwarded"
+            },
+            "gravity_statistics": {
+                "name": "Number of domains blocked by Gravity"
+            }
+        },
+        "button": {
+            "flush_arp": {
+                "name": "Flush Arp"
+            },
+            "flush_logs": {
+                "name": "Flush Logs"
+            },
+            "update_gravity": {
+                "name": "Update Gravity"
+            },
+            "restart_dns": {
+                "name": "Restart Dns"
+            }
+        },
+        "update": {
+            "core_update_available": {
+                "name": "Update available (Core)"
+            },
+            "ftl_update_available": {
+                "name": "Update available (FTL)"
+            },
+            "web_update_available": {
+                "name": "Update available (Web)"
+            },
+            "integration_update_available": {
+                "name": "Pi-Hole V6"
             }
         }
     },

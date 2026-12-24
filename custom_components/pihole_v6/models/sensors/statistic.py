@@ -44,10 +44,6 @@ class PiHoleStatisticSensor(PiHoleEntity, SensorEntity):
         return self._native_value
     
     @property
-    def name(self):
-        return self._name
-    
-    @property
     def last_reset(self):
         if hasattr(self, '_attr_last_reset'):
             return self._attr_last_reset

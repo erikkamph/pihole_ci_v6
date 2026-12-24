@@ -7,7 +7,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.redact import async_redact_data
 from homeassistant.components import system_health
-from homeassistant.helpers.device_registry import async_get
+from homeassistant.helpers.device_registry import async_entries_for_config_entry, async_get
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from aiohttp import ClientResponseError
 from typing import Any
@@ -75,10 +75,6 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
     }
 
 
-async def async_setup(hass: HomeAssistant, entry: ConfigEntry):
-    return True
-
-
 async def async_setup_entry(hass: HomeAssistant, config: ConfigEntry):
     try:
         coordinator = PiHoleUpdateCoordinator(hass, config)
@@ -95,21 +91,20 @@ async def async_setup_entry(hass: HomeAssistant, config: ConfigEntry):
         )
 
         await hass.config_entries.async_forward_entry_setups(config, platforms)
+        remove_stale_devices(hass, config)
         return True
     except Exception as ex:
         _LOGGER.error(ex)
         raise ConfigEntryNotReady(f"Error setting up host: {config.data[CONF_HOST]}") from ex
 
 
+def remove_stale_devices(hass: HomeAssistant, config: ConfigEntry) -> None:
+    """Remove devices left behind by versions that registered a malformed identifier."""
+    device_registry = async_get(hass)
+    for device in async_entries_for_config_entry(device_registry, config.entry_id):
+        if (DOMAIN, config.entry_id) not in device.identifiers:
+            device_registry.async_remove_device(device.id)
+
+
 async def async_unload_entry(hass: HomeAssistant, config: ConfigEntry):
-    for entity in config.runtime_data.entities:
-        await entity.async_remove()
-    
-    try:
-        device_registry = async_get(hass)
-        device = device_registry.async_get_device(set((DOMAIN, config.entry_id)))
-        device_registry.async_remove_device(device.id or "")
-    except Exception as ex:
-        pass
-    
     return await hass.config_entries.async_unload_platforms(config, platforms)

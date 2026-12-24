@@ -5,8 +5,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.components.update import UpdateEntity, UpdateEntityDescription, UpdateEntityFeature
 from .entity import PiHoleEntity
 from .coordinator import PiHoleUpdateCoordinator
-from .hole import PiHole
-import asyncio, os, shutil, zipfile, io
+import os, shutil, zipfile, io
 from .models.const import DOMAIN
 
 
@@ -74,6 +73,8 @@ class IntegrationUpdate(PiHoleEntity, UpdateEntity):
                  description: UpdateEntityDescription,
                  context = None):
         super().__init__(coordinator, description.name, server_unique_id, config_entry, hass, context)
+        self.entity_description = description
+        self._attr_has_entity_name = True
         self._key = 'erikkamph/pihole_ci_v6'
         self._manifest_data = config_entry.runtime_data.manifest
         self._attr_installed_version = f"v{self._manifest_data['version']}"
@@ -82,12 +83,8 @@ class IntegrationUpdate(PiHoleEntity, UpdateEntity):
         self._attr_release_url = ""
         self._attr_available = False
         self._attr_supported_features = (UpdateEntityFeature.RELEASE_NOTES | UpdateEntityFeature.INSTALL | UpdateEntityFeature.PROGRESS | UpdateEntityFeature.BACKUP)
-        self._api = PiHole(hass, config_entry)
         self._attr_zip_url = ""
         self._attr_icon = "mdi:pi-hole"
-
-    def version_is_newer(self, latest_version: str | None, installed_version: str | None):
-        return asyncio.run_coroutine_threadsafe(self._api.version_is_newer(latest_version, installed_version), self.hass.loop)
 
     @callback
     def _handle_coordinator_update(self):
@@ -103,10 +100,6 @@ class IntegrationUpdate(PiHoleEntity, UpdateEntity):
     def icon(self):
         return self._attr_icon
 
-    @property
-    def name(self):
-        return self._name
-    
     @property
     def latest_version(self):
         return self._attr_latest_version
@@ -153,7 +146,7 @@ class IntegrationUpdate(PiHoleEntity, UpdateEntity):
         self.async_write_ha_state()
 
         try:
-            if self._attr_zip_url != "":
+            if self._attr_zip_url:
                 if backup:
                     await self.backup_integration()
                     self._attr_update_percentage = 30
@@ -180,12 +173,13 @@ class PiHoleComponentUpdate(PiHoleEntity, UpdateEntity):
                          config_entry,
                          hass,
                          context)
+        self.entity_description = entity_description
+        self._attr_has_entity_name = True
         self._attr_available = False
         self._attr_unique_id = f"{self._server_unique_id}/{entity_description.key}"
         self._attr_latest_version = None
         self._attr_installed_version = None
         self._key = key
-        self._api = PiHole(hass, config_entry)
         self._attr_icon = "mdi:pi-hole"
 
         self._repo = "https://github.com/pi-hole/"
@@ -219,13 +213,6 @@ class PiHoleComponentUpdate(PiHoleEntity, UpdateEntity):
                     self._attr_latest_version = versions.version.ftl.remote.version
         self.async_write_ha_state()
     
-    def version_is_newer(self, latest_version: str | None, installed_version: str | None):
-        return asyncio.run_coroutine_threadsafe(self._api.version_is_newer(latest_version, installed_version), self.hass.loop)
-
-    @property
-    def name(self):
-        return self._name
-
     @property
     def latest_version(self):
         return self._attr_latest_version

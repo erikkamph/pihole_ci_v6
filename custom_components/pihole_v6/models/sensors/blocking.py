@@ -47,9 +47,5 @@ class PiHoleBlockingSensor(PiHoleEntity, BinarySensorEntity):
         return self._attr_unique_id
     
     @property
-    def name(self):
-        return self._name
-
-    @property
     def icon(self):
         return self.entity_description.icon

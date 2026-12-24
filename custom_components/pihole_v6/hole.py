@@ -5,7 +5,7 @@ from .models.auth import PiHoleAuth
 from .models.const import HEADER_CSRF, HEADER_SID
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.importlib import async_import_module
-from .exceptions import HoleException, HoleVersionError
+from .exceptions import HoleException
 from pydantic import BaseModel
 from .models.summary import PiHoleSummary
 from .models.dns import PiHoleDnsBlocking
@@ -160,18 +160,10 @@ class PiHole():
         }
         await self(call=request)
     
-    async def version_is_newer(self, latest_version: str | None, installed_version: str | None):
-        if not latest_version or latest_version == '':
-            return False
-        
-        if not installed_version or installed_version == '':
-            raise HoleVersionError("Unknown version installed")
-        
-        latest = ''.join(latest_version.replace("v", "").split("."))
-        installed = ''.join(installed_version.replace("v", "").split("."))
-        return int(latest) > int(installed)
-
     async def run_action(self, action_endpoint):
+        if not await self.verify_session():
+            await self.update_session()
+
         request = {
             'method': 'POST',
             'request': {

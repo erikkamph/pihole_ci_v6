@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorEntity, SensorEntityDescriptio
 from homeassistant.core import callback, HomeAssistant
 from homeassistant.config_entries import ConfigEntry
 from uuid import uuid4
-import logging, asyncio
+import logging
 from ..version import PiHoleVersionInfo
 from ...entity import PiHoleEntity
 
@@ -26,7 +26,7 @@ class PiHoleVersionSensor(PiHoleEntity, SensorEntity):
     def has_entity_name(self):
         return self._attr_has_entity_name
 
-    async def set_state(self, state: PiHoleVersionInfo):
+    def set_state(self, state: PiHoleVersionInfo):
         match self._keyword:
             case "core": self._state = state.version.core.local.version
             case "ftl": self._state = state.version.ftl.local.version
@@ -39,7 +39,7 @@ class PiHoleVersionSensor(PiHoleEntity, SensorEntity):
         if 'versions' in self.coordinator.data:
             version_data = self.coordinator.data['versions']
             _LOGGER.debug(f"Received version data: {version_data}")
-            asyncio.run_coroutine_threadsafe(self.set_state(version_data), self.hass.loop)
+            self.set_state(version_data)
             self._attr_native_value = self._state
             self._attr_available = True
         else:
@@ -47,13 +47,9 @@ class PiHoleVersionSensor(PiHoleEntity, SensorEntity):
 
     @property
     def native_value(self):
-        _LOGGER.error(self._attr_native_value, stack_info=True, extra={"sensor": self.name, "unique_id": self._attr_unique_id})
         return self._attr_native_value
 
     @property
     def state(self):
         return self._state
 
-    @property
-    def name(self):
-        return self._name
