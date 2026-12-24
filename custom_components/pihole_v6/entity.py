@@ -21,11 +21,16 @@ class PiHoleEntity(CoordinatorEntity[PiHoleUpdateCoordinator]):
         self._server_unique_id = server_unique_id
         self.api = PiHole(hass, config_entry)
     
+    async def async_added_to_hass(self) -> None:
+        """Show the data that is already fetched instead of waiting for the next poll."""
+        await super().async_added_to_hass()
+        self._handle_coordinator_update()
+
     @property
     def device_info(self):
         return DeviceInfo(
-            identifiers=set((DOMAIN, self._server_unique_id)),
-            name=self._name,
+            identifiers={(DOMAIN, self._server_unique_id)},
+            name=self.coordinator.config_entry.title,
             manufacturer="Pi-Hole",
             configuration_url=self.api.config.api_url,
             sw_version="6.0.5",

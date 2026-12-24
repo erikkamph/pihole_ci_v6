@@ -30,10 +30,10 @@ Additional labels for pre-release and build metadata are available as extensions
 
 ## Dependencies
 Python package dependencies:
-- `pydantic==2.10.6`
-- `validators==0.34.0`
-- `aiofiles==24.1.0`
-- `pandas==2.2.3`
+- `pydantic>=2.10.6`
+- `validators==0.36.0`
+- `aiofiles>=24.1.0`
+- `pandas>=2.2.3`
 
 ## Translations
 Currently available for following languages:
@@ -48,7 +48,7 @@ If you want a translation for your language, open a PR in a separate branch and 
 ### Setup with git and docker
 1. `git clone git@github.com:erikkamph/pihole_ci_v6.git` if using ssh otherwise `git clone https://github.com/erikkamph/pihole_ci_v6.git`
 2. `cd pihole_ci_v6/custom_components`
-3. `docker cp ./pihole <container_name>:/config/custom_components/pihole`
+3. `docker cp ./pihole_v6 <container_name>:/config/custom_components/pihole_v6`
 4. Reload Home Assistant with either `docker restart <container_name>` or by heading to settings and clicking the power icon in the upper right corner and then restart in the pop-up.
 5. Enjoy!
 

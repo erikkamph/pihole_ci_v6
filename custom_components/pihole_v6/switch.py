@@ -78,18 +78,16 @@ class ToggleHole(PiHoleEntity, SwitchEntity):
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs):
-        await self.async_disable(timedelta(minutes=5).seconds)
-        await self.coordinator.async_request_refresh()
+        await self.async_disable(timedelta(minutes=5))
 
     async def async_disable(self, duration: Any = None, **kwargs):
-        duration_seconds = True
-        if duration:
-            duration_seconds = duration
+        duration_seconds = duration.total_seconds() if isinstance(duration, timedelta) else duration
         try:
             await self.device.toggle(
                 blocking=False,
                 timer=duration_seconds
             )
+            await self.coordinator.async_request_refresh()
         except Exception as error:
             _LOGGER.exception(str(error), stack_info=True)
             return True

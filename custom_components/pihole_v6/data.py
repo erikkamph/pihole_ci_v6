@@ -21,7 +21,7 @@ class PiHoleData(object):
     
     @property
     def config(self) -> PiHoleConfig:
-        self._config
+        return self._config
     
     @property
     def entities(self) -> list[Any]:

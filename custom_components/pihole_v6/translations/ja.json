@@ -40,6 +40,9 @@
     },
     "entity": {
         "sensor": {
+            "hole_blocking": {
+                "name": "Pi-Holeブロック"
+            },
             "core": {
                 "name": "Pi-Hole core version"
             },
@@ -52,17 +55,51 @@
             "active_clients": {
                 "name": "アクティブ顧客"
             },
-            "gravity_size": {
-                "name": "グラビティでブロックされたドメイン"
+            "total_clients": {
+                "name": "クライアント総数"
             },
-            "queries_total": {
+            "total_queries": {
                 "name": "直近24時間のクエリー"
             },
-            "queries_blocked": {
+            "blocked_queries": {
                 "name": "過去24時間にブロックされたクエリー"
             },
-            "queries_percent_blocked": {
+            "blocked_percentage": {
                 "name": "ブロックされたクエリの割合"
+            },
+            "forwarded_queries": {
+                "name": "転送されたクエリ数"
+            },
+            "gravity_statistics": {
+                "name": "グラビティでブロックされたドメイン"
+            }
+        },
+        "button": {
+            "flush_arp": {
+                "name": "ARPを消去"
+            },
+            "flush_logs": {
+                "name": "ログを消去"
+            },
+            "update_gravity": {
+                "name": "Gravityを更新"
+            },
+            "restart_dns": {
+                "name": "DNSを再起動"
+            }
+        },
+        "update": {
+            "core_update_available": {
+                "name": "アップデートあり (Core)"
+            },
+            "ftl_update_available": {
+                "name": "アップデートあり (FTL)"
+            },
+            "web_update_available": {
+                "name": "アップデートあり (Web)"
+            },
+            "integration_update_available": {
+                "name": "Pi-Hole V6"
             }
         }
     },

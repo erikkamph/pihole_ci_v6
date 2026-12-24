@@ -3,10 +3,10 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.core import HomeAssistant
 from homeassistant.const import CONF_NAME
 from homeassistant.config_entries import ConfigEntry
-import logging, async_timeout
+import asyncio, logging
 from datetime import timedelta, datetime
 from .exceptions import HoleException
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from aiohttp import ClientError
 from .models.const import MIN_TIME_BETWEEN_UPDATES
 
 _LOGGER = logging.getLogger(__name__)
@@ -32,7 +32,7 @@ class PiHoleUpdateCoordinator(DataUpdateCoordinator):
     
     async def _async_update_data(self):
         try:
-            async with async_timeout.timeout(30):
+            async with asyncio.timeout(30):
                 if not await self._device.verify_session():
                     await self._device.update_session()
                 
@@ -42,12 +42,15 @@ class PiHoleUpdateCoordinator(DataUpdateCoordinator):
 
                 if datetime.now() > self._git_next_update:
                     self._git_last_update = datetime.now()
-                    await self._device.update_summary("erikkamph/pihole_ci_v6")
+                    try:
+                        await self._device.update_summary("erikkamph/pihole_ci_v6")
+                    except (HoleException, ClientError) as err:
+                        _LOGGER.warning("Could not check GitHub for a new release: %s", err)
                     self._git_next_update = self._git_last_update + timedelta(days=7)
                 
                 return self._device.data
         except HoleException as err:
-            raise ConfigEntryAuthFailed from err
+            raise UpdateFailed(f"Pi-hole returned an error: {err}") from err
         except TimeoutError as err:
             raise UpdateFailed(f"Error communicating with API")
 

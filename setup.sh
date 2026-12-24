@@ -15,7 +15,7 @@ copy_to_config() {
 
     git clone git@github.com:erikkamph/pihole_ci_v6.git
     cd pihole_ci_v6/custom_components
-    cp -R pihole "$ha_conf_dir/custom_components"
+    cp -R pihole_v6 "$ha_conf_dir/custom_components"
 }
 
 check_for_docker() {

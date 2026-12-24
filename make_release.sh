@@ -1,15 +1,10 @@
 #!/bin/bash
+set -e
 
-if [ ! -d "releases" ];
-then
-    mkdir "releases"
-fi
+cd "$(dirname "$0")"
+mkdir -p releases
+rm -f releases/pihole_v6.zip
 
-cd custom_components
-
-if [ -f "pihole_v6/.DS_Store" ];
-then
-    rm "pihole_v6/.DS_Store"
-fi
-
-zip -r ../releases/pihole_v6.zip pihole_v6/
+# The files must be at the root of the zip, it is extracted into custom_components/pihole_v6
+cd custom_components/pihole_v6
+zip -r ../../releases/pihole_v6.zip . -x "*.DS_Store" "*__pycache__*"

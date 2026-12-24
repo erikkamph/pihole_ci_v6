@@ -1,0 +1,36 @@
+name: Release
+
+# Runs after hassfest on main. Creates a release only when hassfest is successful
+# and the version in manifest.json has not been released yet.
+on:
+  workflow_run:
+    workflows: ["Validate with hassfest"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: "ubuntu-latest"
+    steps:
+      - uses: "actions/checkout@v7"
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          tag="v$(jq -r .version custom_components/pihole_v6/manifest.json)"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag is already released"
+            exit 0
+          fi
+          ./make_release.sh
+          gh release create "$tag" releases/pihole_v6.zip --target "$SHA" --title "$tag" --notes-file RELEASE_NOTES.md

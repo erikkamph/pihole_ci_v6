@@ -56,6 +56,7 @@ class UpdateButton(PiHoleEntity, ButtonEntity):
         super().__init__(coordinator, description.name, server_unique_id, config, hass, context)
         self._attr_device_class = ButtonDeviceClass.UPDATE
         self.entity_description = description
+        self._attr_has_entity_name = True
         self._attr_unique_id = f"{server_unique_id}/{description.key}"
         self._attr_action = action
         self._api = PiHole(hass, config)
@@ -64,10 +65,6 @@ class UpdateButton(PiHoleEntity, ButtonEntity):
     @property
     def action(self):
         return self._attr_action
-    
-    @property
-    def name(self):
-        return self._name
     
     async def async_press(self):
         try:

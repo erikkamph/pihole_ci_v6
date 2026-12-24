@@ -9,7 +9,7 @@
                 }
             },
             "host": {
-                "title": "Steg 3. Instans information",
+                "title": "Steg 2. Instans information",
                 "data": {
                     "host": "Datornamn, IP Adress eller domännamn",
                     "scheme": "Schema:",
@@ -40,6 +40,9 @@
     },
     "entity": {
         "sensor": {
+            "hole_blocking": {
+                "name": "Pi-Hole-blockering"
+            },
             "core": {
                 "name": "Pi-Hole core version"
             },
@@ -52,17 +55,51 @@
             "active_clients": {
                 "name": "Aktiva klienter"
             },
-            "gravity_size": {
-                "name": "Domäner blockade av Gravity"
+            "total_clients": {
+                "name": "Totalt antal klienter"
             },
-            "queries_total": {
+            "total_queries": {
                 "name": "Frågor gjorda senaste 24 timmarna"
             },
-            "queries_blocked": {
+            "blocked_queries": {
                 "name": "Frågor blockerade senaste 24 timmarna"
             },
-            "queries_percent_blocked": {
+            "blocked_percentage": {
                 "name": "Procent av frågor blockerade"
+            },
+            "forwarded_queries": {
+                "name": "Antal vidarebefordrade frågor"
+            },
+            "gravity_statistics": {
+                "name": "Domäner blockade av Gravity"
+            }
+        },
+        "button": {
+            "flush_arp": {
+                "name": "Rensa ARP"
+            },
+            "flush_logs": {
+                "name": "Rensa loggar"
+            },
+            "update_gravity": {
+                "name": "Uppdatera Gravity"
+            },
+            "restart_dns": {
+                "name": "Starta om DNS"
+            }
+        },
+        "update": {
+            "core_update_available": {
+                "name": "Uppdatering tillgänglig (Core)"
+            },
+            "ftl_update_available": {
+                "name": "Uppdatering tillgänglig (FTL)"
+            },
+            "web_update_available": {
+                "name": "Uppdatering tillgänglig (Web)"
+            },
+            "integration_update_available": {
+                "name": "Pi-Hole V6"
             }
         }
     },
