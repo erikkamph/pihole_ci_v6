@@ -40,6 +40,9 @@
     },
     "entity": {
         "sensor": {
+            "hole_blocking": {
+                "name": "Pi-hole-Blockierung"
+            },
             "core": {
                 "name": "Pi-hole-Core-Version"
             },
@@ -52,17 +55,51 @@
             "active_clients": {
                 "name": "Aktive Clients"
             },
-            "gravity_size": {
-                "name": "Durch Gravity blockierte Domains"
+            "total_clients": {
+                "name": "Clients insgesamt"
             },
-            "queries_total": {
+            "total_queries": {
                 "name": "Anfragen der letzten 24 Stunden"
             },
-            "queries_blocked": {
+            "blocked_queries": {
                 "name": "Blockierte Anfragen der letzten 24 Stunden"
             },
-            "queries_percent_blocked": {
+            "blocked_percentage": {
                 "name": "Anteil blockierter Anfragen"
+            },
+            "forwarded_queries": {
+                "name": "Anzahl weitergeleiteter Anfragen"
+            },
+            "gravity_statistics": {
+                "name": "Durch Gravity blockierte Domains"
+            }
+        },
+        "button": {
+            "flush_arp": {
+                "name": "ARP-Tabelle leeren"
+            },
+            "flush_logs": {
+                "name": "Protokolle leeren"
+            },
+            "update_gravity": {
+                "name": "Gravity aktualisieren"
+            },
+            "restart_dns": {
+                "name": "DNS neu starten"
+            }
+        },
+        "update": {
+            "core_update_available": {
+                "name": "Update verfügbar (Core)"
+            },
+            "ftl_update_available": {
+                "name": "Update verfügbar (FTL)"
+            },
+            "web_update_available": {
+                "name": "Update verfügbar (Web)"
+            },
+            "integration_update_available": {
+                "name": "Pi-Hole V6"
             }
         }
     },

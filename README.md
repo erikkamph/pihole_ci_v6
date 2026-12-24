@@ -40,6 +40,7 @@ Currently available for following languages:
 - Japanese
 - Swedish
 - English
+- German
 
 Please verify translation, and if you have a suggestion, open an issue and I will fix it.
 If you want a translation for your language, open a PR in a separate branch and I will check it.
