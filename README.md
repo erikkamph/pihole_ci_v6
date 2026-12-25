@@ -32,8 +32,8 @@ Additional labels for pre-release and build metadata are available as extensions
 Python package dependencies:
 - `pydantic>=2.10.6`
 - `validators==0.36.0`
-- `aiofiles>=24.1.0`
-- `pandas>=2.2.3`
+
+The integration requires Home Assistant 2026.3 or newer.
 
 ## Translations
 Currently available for following languages:
@@ -99,14 +99,37 @@ Steps to configure the integration after installing using [#setup](#setup).
     7. Go back to Home Assistant and enter the app password you copied from the previous step in the input.
 7. Enjoy your newly configured `Pi-Hole V6` integration
 
+The connection is tested in `Step 2` and the API key in `Step 3`, so any errors are shown right away. If the API key is changed in Pi-Hole, Home Assistant asks for the new one.
+
 ## Actions
-| Action | Key | Description |
+### Action `pihole_v6.disable`
+Disables the blocking for a while, it is enabled again automatically.
+
+| Field | Required | Description |
+|:-----:|:--------:|:-----------:|
+| `entity_id` | Yes | The switch of the Pi-Hole instance, given as target. |
+| `duration` | Yes | How long the blocking is disabled, in the format `HH:MM:SS`. |
+
+```yaml
+action: pihole_v6.disable
+target:
+  entity_id: switch.pihole_pi_hole
+data:
+  duration: "00:00:15"
+```
+
+The action fails with an error message if Pi-Hole can't be reached or doesn't accept the request.
+
+### Switch and buttons
+Use these with the actions `switch.turn_on`, `switch.turn_off` and `button.press` in Home Assistant.
+
+| Entity | Key | Description |
 |:------:|:---:|:-----------:|
+| Pi-Hole | pi_hole_switch | Toggles the blocking, turning it off disables the blocking for 5 minutes |
 | Restart DNS | restart_dns | Restarts the DNS of the Pi-Hole instance. |
-| Pi-Hole | pi_hole_switch | Toggles Pi-Hole On/Off |
 | Update Gravity | update_gravity | Updates the dns blocking lists found in Gravity |
-| Flush Arp | flush_arp | Clears the ARP (Adress resolution protocol) tables.
-| Flush Logs | flush_logs | Clears the web, core and ftl logs
+| Flush Arp | flush_arp | Clears the ARP (Address resolution protocol) tables. |
+| Flush Logs | flush_logs | Clears the web, core and ftl logs |
 
 ## Development
 The `compose.yaml` file can be found [/development/compose.yaml](/development/compose.yaml) and contains
@@ -132,6 +155,14 @@ The last step to do when developing on the integration is to run the following c
 sudo cp -r custom_components/ ./development/ha/custom_components
 ```
 And also reload Home Assistant once that is done for it to discover the custom integration. This command also needs to be executed each time you've done some change in the integration for Home Assistant to pick it up.
+
+### Tests
+The tests use a simulated Pi-Hole and require Python 3.14. The same checks run in the pipeline.
+```sh
+pip install -r requirements_test.txt
+pytest
+mypy
+```
 
 ### Note
 The `.env`-file must be in the same directory as the compose file.

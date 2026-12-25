@@ -6,6 +6,9 @@
                 "title": "ステップ 1. インスタンス名",
                 "data": {
                     "name": "Pi-Holeインスタンスの名前"
+                },
+                "data_description": {
+                    "name": "Home Assistantでデバイス名として使用されます。"
                 }
             },
             "host": {
@@ -16,14 +19,42 @@
                     "location": "apiの場所（例：/api、'/'は含まない",
                     "port": "Pi-Holeがホストされているポート",
                     "verify_ssl": "SSLの検証"
+                },
+                "data_description": {
+                    "host": "Pi-Holeのアドレス。http(s)と/apiは含めないでください。",
+                    "scheme": "Pi-Holeに証明書がある場合はhttpsを選択してください。",
+                    "location": "Pi-Holeが別のパスのプロキシの背後にある場合のみ変更してください。",
+                    "port": "通常、httpは80、httpsは443です。",
+                    "verify_ssl": "Pi-Holeが自己署名証明書を使用している場合はオフにしてください。"
                 }
             },
             "api": {
                 "title": "ステップ 3. インスタンス認証",
                 "data": {
                     "api_key": "APIキーまたはパスワード"
+                },
+                "data_description": {
+                    "api_key": "Pi-HoleのSettings、Web interface / APIでアプリパスワードを作成してください。二要素認証を使用している場合は必須です。"
+                }
+            },
+            "reauth_confirm": {
+                "title": "再ログイン",
+                "description": "保存されているAPIキーがPi-Holeで受け付けられません。新しいキーを入力してください。",
+                "data": {
+                    "api_key": "APIキーまたはパスワード"
+                },
+                "data_description": {
+                    "api_key": "Pi-HoleのSettings、Web interface / APIでアプリパスワードを作成してください。二要素認証を使用している場合は必須です。"
                 }
             }
+        },
+        "error": {
+            "cannot_connect": "Pi-Holeに接続できません。アドレス、ポート、証明書を確認してください。",
+            "invalid_auth": "APIキーがPi-Holeで受け付けられません。",
+            "invalid_url": "入力内容が有効なアドレスになっていません。"
+        },
+        "abort": {
+            "reauth_successful": "新しいAPIキーを保存しました。"
         }
     },
     "services": {
@@ -39,6 +70,11 @@
         }
     },
     "entity": {
+        "switch": {
+            "pi_hole_switch": {
+                "name": "Pi-Hole"
+            }
+        },
         "sensor": {
             "hole_blocking": {
                 "name": "Pi-Holeブロック"
@@ -106,6 +142,17 @@
     "system_health": {
         "info": {
             "can_reach_server": "パイホールまで到達可能"
+        }
+    },
+    "exceptions": {
+        "action_failed": {
+            "message": "Pi-Holeで操作を実行できませんでした: {error}"
+        },
+        "invalid_auth": {
+            "message": "APIキーがPi-Holeで受け付けられません。"
+        },
+        "update_failed": {
+            "message": "Pi-Holeからデータを取得できませんでした: {error}"
         }
     }
 }

@@ -3,7 +3,7 @@
 - [x] `appropriate-polling` - If it's a polling integration, set an appropriate polling interval
 - [x] `brands` - Has branding assets available for the integration
 - [x] `common-modules` - Place common patterns in common modules
-- [ ] `config-flow-test-coverage` - Full test coverage for the config flow
+- [x] `config-flow-test-coverage` - Full test coverage for the config flow
 - [x] `config-flow` - Integration needs to be able to be set up via the UI
     - [x] Uses `data_description` to give context to fields
     - [x] Uses `ConfigEntry.data` and `ConfigEntry.options` correctly
@@ -16,7 +16,7 @@
 - [x] `entity-unique-id` - Entities have a unique ID
 - [x] `has-entity-name` - Entities use has_entity_name = True
 - [x] `runtime-data` - Use ConfigEntry.runtime_data to store runtime data
-- [ ] `test-before-configure` - Test a connection in the config flow
+- [x] `test-before-configure` - Test a connection in the config flow
 - [x] `test-before-setup` - Check during integration initialization if we are able to set it up correctly
 - [x] `unique-config-entry` - Don't allow the same device or service to be able to be set up twice
 
@@ -27,10 +27,10 @@
 - [x] `docs-installation-parameters` - The documentation describes all integration installation parameters
 - [x] `entity-unavailable` - Mark entity unavailable if appropriate
 - [x] `integration-owner` - Has an integration owner
-- [ ] `log-when-unavailable` - If internet/device/service is unavailable, log once when unavailable and once when back connected
-- [ ] `parallel-updates` - Set Parallel updates
-- [ ] `reauthentication-flow` - Reauthentication flow
-- [ ] `test-coverage` - Above 95% test coverage for all integration modules
+- [x] `log-when-unavailable` - If internet/device/service is unavailable, log once when unavailable and once when back connected
+- [x] `parallel-updates` - Set Parallel updates
+- [x] `reauthentication-flow` - Reauthentication flow
+- [x] `test-coverage` - Above 95% test coverage for all integration modules
 
 ## Gold
 - [x] `devices` - The integration creates devices
@@ -49,7 +49,7 @@
 - [x] `entity-device-class` - Entities use device classes where possible
 - [x] `entity-disabled-by-default` - Integration disables less popular (or noisy) entities
 - [x] `entity-translations` - Entities have translated names
-- [ ] `exception-translations` - Exception messages are translatable
+- [x] `exception-translations` - Exception messages are translatable
 - [ ] `icon-translations` - Icon translations
 - [ ] `reconfiguration-flow` - Integrations should have a reconfigure flow
 - [ ] `repair-issues` - Repair issues and repair flows are used when user intervention is needed

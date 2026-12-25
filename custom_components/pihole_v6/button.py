@@ -1,78 +1,68 @@
-from homeassistant.components.button import ButtonEntity, ButtonEntityDescription, ButtonDeviceClass
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.config_entries import ConfigEntry
+"""Buttons that run actions on Pi-Hole."""
+
+from dataclasses import dataclass
+
+from homeassistant.components.button import (
+    ButtonDeviceClass,
+    ButtonEntity,
+    ButtonEntityDescription,
+)
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from .coordinator import PiHoleConfigEntry
 from .entity import PiHoleEntity
-from .coordinator import PiHoleUpdateCoordinator
-from typing import Any
-from enum import Enum
-from .hole import PiHole
-from .exceptions import HoleException
-import logging
 
-_LOGGER = logging.getLogger(__name__)
+PARALLEL_UPDATES = 1
 
 
-async def async_setup_entry(hass: HomeAssistant,
-                            config: ConfigEntry,
-                            async_add_entities: AddEntitiesCallback):
-    buttons = []
-    for key in PiHoleAction:
-        button = UpdateButton(
-            config.runtime_data.coordinator,
-            config.entry_id,
-            config,
-            hass,
-            ButtonEntityDescription(
-                key=key.name,
-                translation_key=key.name,
-                name=key.name.replace("_", " ").title()
-            ),
-            key,
-            0
+@dataclass(frozen=True, kw_only=True)
+class PiHoleButtonEntityDescription(ButtonEntityDescription):
+    """Describes a button."""
+
+    endpoint: str
+    device_class: ButtonDeviceClass | None = ButtonDeviceClass.UPDATE
+    entity_category: EntityCategory | None = EntityCategory.CONFIG
+    icon: str | None = "mdi:gesture-tap-button"
+
+
+BUTTONS = (
+    PiHoleButtonEntityDescription(
+        key="flush_arp", translation_key="flush_arp", endpoint="action/flush/arp"
+    ),
+    PiHoleButtonEntityDescription(
+        key="flush_logs", translation_key="flush_logs", endpoint="action/flush/logs"
+    ),
+    PiHoleButtonEntityDescription(
+        key="update_gravity",
+        translation_key="update_gravity",
+        endpoint="action/gravity",
+    ),
+    PiHoleButtonEntityDescription(
+        key="restart_dns", translation_key="restart_dns", endpoint="action/restartdns"
+    ),
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: PiHoleConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Set up the buttons."""
+    async_add_entities(
+        ActionButton(entry.runtime_data, description) for description in BUTTONS
+    )
+
+
+class ActionButton(PiHoleEntity, ButtonEntity):
+    """Button that runs an action on Pi-Hole."""
+
+    entity_description: PiHoleButtonEntityDescription
+
+    async def async_press(self) -> None:
+        """Run the action."""
+        await self._async_run(
+            self.coordinator.device.run_action(self.entity_description.endpoint)
         )
-        buttons.append(button)
-
-    config.runtime_data.entities = buttons
-    async_add_entities(buttons)
-
-
-class PiHoleAction(str, Enum):
-    flush_arp = "/flush/arp"
-    flush_logs = "/flush/logs"
-    update_gravity = "/gravity"
-    restart_dns = "/restartdns"
-
-
-class UpdateButton(PiHoleEntity, ButtonEntity):
-    def __init__(self,
-                 coordinator: PiHoleUpdateCoordinator,
-                 server_unique_id: str,
-                 config: ConfigEntry,
-                 hass: HomeAssistant,
-                 description: ButtonEntityDescription,
-                 action: PiHoleAction,
-                 context: Any = None):
-        super().__init__(coordinator, description.name, server_unique_id, config, hass, context)
-        self._attr_device_class = ButtonDeviceClass.UPDATE
-        self.entity_description = description
-        self._attr_has_entity_name = True
-        self._attr_unique_id = f"{server_unique_id}/{description.key}"
-        self._attr_action = action
-        self._api = PiHole(hass, config)
-        self._attr_icon = "mdi:gesture-tap-button"
-
-    @property
-    def action(self):
-        return self._attr_action
-    
-    async def async_press(self):
-        try:
-            action_url = f"action{self._attr_action.value}"
-            await self._api.run_action(action_url)
-        except HoleException as ex:
-            _LOGGER.error(ex)
-
-    @property
-    def icon(self):
-        return self._attr_icon

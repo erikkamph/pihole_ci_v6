@@ -1,6 +1,6 @@
 name: Release
 
-# Runs after hassfest on main. Creates a release only when hassfest is successful
+# Runs after hassfest and the tests on main. Creates a release only when both are successful
 # and the version in manifest.json has not been released yet.
 on:
   workflow_run:

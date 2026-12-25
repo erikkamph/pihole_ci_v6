@@ -1,125 +1,150 @@
-from homeassistant.config_entries import ConfigFlow
-from .models.config import PiHoleConfig
+"""Config flow of the Pi-Hole V6 integration."""
+
+from collections.abc import Mapping
+import logging
+from typing import Any
+
 from pydantic import ValidationError
 import voluptuous as vol
-import logging
+
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import (
+    CONF_API_KEY,
     CONF_HOST,
     CONF_LOCATION,
+    CONF_NAME,
     CONF_PORT,
     CONF_VERIFY_SSL,
-    CONF_NAME,
-    CONF_API_KEY,
 )
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+from .exceptions import HoleAuthException, HoleException
+from .hole import PiHole
+from .models.config import PiHoleConfig
 from .models.const import (
-    DEFAULT_LOCATION,
+    CONF_SCHEMA,
     DEFAULT_API_KEY,
     DEFAULT_HOST,
+    DEFAULT_LOCATION,
     DEFAULT_NAME,
     DEFAULT_PORT,
     DEFAULT_VERIFY_SSL,
-    CONF_SCHEMA,
-    DOMAIN
+    DOMAIN,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
+USER_SCHEMA = vol.Schema({vol.Optional(CONF_NAME, default=DEFAULT_NAME): str})
+HOST_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_HOST, default=DEFAULT_HOST): str,
+        vol.Required(CONF_SCHEMA, default="http"): vol.In(["http", "https"]),
+        vol.Required(CONF_LOCATION, default=DEFAULT_LOCATION): str,
+        vol.Required(CONF_PORT, default=DEFAULT_PORT): int,
+        vol.Required(CONF_VERIFY_SSL, default=DEFAULT_VERIFY_SSL): bool,
+    }
+)
+API_SCHEMA = vol.Schema({vol.Required(CONF_API_KEY, default=DEFAULT_API_KEY): str})
+
 
 class HoleV6ConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Handle a config flow for Pi-Hole."""
+
     VERSION = 1
     MINOR_VERSION = 0
 
-    def __init__(self):
-        self._config: dict = {}
-    
-    async def async_step_user(self, user_input = None):
-        errors = {}
+    def __init__(self) -> None:
+        """Initialize the flow."""
+        self._config: dict[str, Any] = {}
 
-        if user_input:
-            self._config = {
-                CONF_NAME: user_input[CONF_NAME]
-            }
+    def _device(self, data: Mapping[str, Any]) -> PiHole:
+        """Return a client, raises ValidationError if the data isn't valid."""
+        config = PiHoleConfig.model_validate(dict(data))
+        return PiHole(async_get_clientsession(self.hass, config.verify), config)
 
+    async def _async_check_host(self, data: Mapping[str, Any]) -> dict[str, str]:
+        """Return errors if Pi-Hole doesn't answer at the address."""
+        try:
+            await self._device(data).verify_session()
+        except ValidationError:
+            return {"base": "invalid_url"}
+        except HoleException as err:
+            _LOGGER.debug("Could not connect: %s", err)
+            return {"base": "cannot_connect"}
+        return {}
+
+    async def _async_login(
+        self, data: Mapping[str, Any]
+    ) -> tuple[dict[str, Any], dict[str, str]]:
+        """Return the data with a session, or errors if it wasn't possible to log in."""
+        device = self._device(data)
+        try:
+            await device.update_session()
+        except HoleAuthException:
+            return {}, {"base": "invalid_auth"}
+        except HoleException as err:
+            _LOGGER.debug("Could not connect: %s", err)
+            return {}, {"base": "cannot_connect"}
+        return device.config.model_dump(by_alias=True), {}
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the name of the instance."""
+        if user_input is not None:
+            self._config.update(user_input)
             return await self.async_step_host()
 
-        return self.async_show_form(
-            step_id="user",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(
-                        CONF_NAME, default=self._config.get(CONF_NAME, DEFAULT_NAME)
-                    ): str
-                }
-            ),
-            errors=errors
-        )
-    
-    async def async_step_host(self, user_input = None):
-        errors = {}
+        return self.async_show_form(step_id="user", data_schema=USER_SCHEMA)
 
-        if user_input:
-            self._config[CONF_HOST] = user_input[CONF_HOST]
-            self._config[CONF_PORT] = user_input[CONF_PORT]
-            self._config[CONF_VERIFY_SSL] = user_input[CONF_VERIFY_SSL]
-            self._config[CONF_LOCATION] = user_input[CONF_LOCATION]
-            self._config[CONF_SCHEMA] = user_input[CONF_SCHEMA]
-
-            return await self.async_step_api()
+    async def async_step_host(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the address of the instance."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self._config.update(user_input)
+            errors = await self._async_check_host({**self._config, CONF_API_KEY: ""})
+            if not errors:
+                return await self.async_step_api()
 
         return self.async_show_form(
             step_id="host",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_HOST,
-                        default=self._config.get(CONF_HOST, DEFAULT_HOST)
-                    ): str,
-                    vol.Required(
-                        CONF_SCHEMA,
-                        default="http",
-                    ): vol.In(["http", "https"]),
-                    vol.Required(
-                        CONF_LOCATION,
-                        default=self._config.get(CONF_LOCATION, DEFAULT_LOCATION)
-                    ): str,
-                    vol.Required(
-                        CONF_PORT,
-                        default=self._config.get(CONF_PORT, DEFAULT_PORT)
-                    ): int,
-                    vol.Required(
-                        CONF_VERIFY_SSL,
-                        default=self._config.get(CONF_VERIFY_SSL, DEFAULT_VERIFY_SSL)
-                    ): bool
-                }
-            ),
-            errors=errors
-        )
-    
-    async def async_step_api(self, user_input = None):
-        errors = {}
-
-        if user_input:
-            self._config[CONF_API_KEY] = user_input[CONF_API_KEY]
-
-            try:
-                validated = PiHoleConfig.model_validate(self._config)
-                
-                if validated:
-                    return self.async_create_entry(
-                        title=validated.name,
-                        data=self._config
-                    )
-            except ValidationError as ex:
-                _LOGGER.exception(ex, stack_info=True)
-        
-        return self.async_show_form(
-            step_id='api',
+            data_schema=self.add_suggested_values_to_schema(HOST_SCHEMA, user_input),
             errors=errors,
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_API_KEY, default=self._config.get(CONF_API_KEY, DEFAULT_API_KEY)
-                    ): str
-                }
-            )
+        )
+
+    async def async_step_api(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the API key."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            data, errors = await self._async_login({**self._config, **user_input})
+            if not errors:
+                return self.async_create_entry(title=data[CONF_NAME], data=data)
+
+        return self.async_show_form(
+            step_id="api", data_schema=API_SCHEMA, errors=errors
+        )
+
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """Handle an API key that isn't accepted anymore."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for a new API key."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            entry = self._get_reauth_entry()
+            data, errors = await self._async_login({**entry.data, **user_input})
+            if not errors:
+                return self.async_update_reload_and_abort(entry, data=data)
+
+        return self.async_show_form(
+            step_id="reauth_confirm", data_schema=API_SCHEMA, errors=errors
         )
