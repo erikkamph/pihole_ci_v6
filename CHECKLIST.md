@@ -17,7 +17,7 @@
 - [x] `has-entity-name` - Entities use has_entity_name = True
 - [x] `runtime-data` - Use ConfigEntry.runtime_data to store runtime data
 - [ ] `test-before-configure` - Test a connection in the config flow
-- [ ] `test-before-setup` - Check during integration initialization if we are able to set it up correctly
+- [x] `test-before-setup` - Check during integration initialization if we are able to set it up correctly
 - [x] `unique-config-entry` - Don't allow the same device or service to be able to be set up twice
 
 ## Silver
@@ -25,7 +25,7 @@
 - [x] `config-entry-unloading` - Support config entry unloading
 - [x] `docs-configuration-parameters` - The documentation describes all integration configuration options
 - [x] `docs-installation-parameters` - The documentation describes all integration installation parameters
-- [ ] `entity-unavailable` - Mark entity unavailable if appropriate
+- [x] `entity-unavailable` - Mark entity unavailable if appropriate
 - [x] `integration-owner` - Has an integration owner
 - [ ] `log-when-unavailable` - If internet/device/service is unavailable, log once when unavailable and once when back connected
 - [ ] `parallel-updates` - Set Parallel updates
@@ -53,7 +53,7 @@
 - [ ] `icon-translations` - Icon translations
 - [ ] `reconfiguration-flow` - Integrations should have a reconfigure flow
 - [ ] `repair-issues` - Repair issues and repair flows are used when user intervention is needed
-- [ ] `stale-devices` - Clean up stale devices
+- [x] `stale-devices` - Clean up stale devices
 
 ## Platinum
 - [x] `async-dependency` - Dependency is async
