@@ -1,62 +1,97 @@
-from homeassistant.core import callback, HomeAssistant
-from homeassistant.components.sensor import SensorEntity, SensorEntityDescription, SensorStateClass
-from homeassistant.config_entries import ConfigEntry
-from ...exceptions import HoleException
+"""Sensors that show statistics."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+
+from homeassistant.components.sensor import (
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
+from homeassistant.const import PERCENTAGE
+from homeassistant.core import callback
+from homeassistant.util import dt as dt_util
+
 from ...entity import PiHoleEntity
-import datetime
+from ..summary import PiHoleSummary
+
+
+@dataclass(frozen=True, kw_only=True)
+class PiHoleStatisticEntityDescription(SensorEntityDescription):
+    """Describes a statistic."""
+
+    value_fn: Callable[[PiHoleSummary], float]
+    last_reset_fn: Callable[[PiHoleSummary], datetime] | None = None
+    state_class: SensorStateClass | None = SensorStateClass.MEASUREMENT
+
+
+STATISTIC_SENSORS = (
+    PiHoleStatisticEntityDescription(
+        key="active_clients",
+        translation_key="active_clients",
+        native_unit_of_measurement="clients",
+        icon="mdi:devices",
+        value_fn=lambda summary: summary.clients.active,
+    ),
+    PiHoleStatisticEntityDescription(
+        key="total_clients",
+        translation_key="total_clients",
+        native_unit_of_measurement="clients",
+        icon="mdi:devices",
+        value_fn=lambda summary: summary.clients.total,
+    ),
+    PiHoleStatisticEntityDescription(
+        key="total_queries",
+        translation_key="total_queries",
+        native_unit_of_measurement="queries",
+        value_fn=lambda summary: summary.queries.total,
+    ),
+    PiHoleStatisticEntityDescription(
+        key="blocked_queries",
+        translation_key="blocked_queries",
+        native_unit_of_measurement="queries",
+        icon="mdi:close-octagon-outline",
+        value_fn=lambda summary: summary.queries.blocked,
+    ),
+    PiHoleStatisticEntityDescription(
+        key="blocked_percentage",
+        translation_key="blocked_percentage",
+        native_unit_of_measurement=PERCENTAGE,
+        icon="mdi:close-octagon-outline",
+        suggested_display_precision=2,
+        value_fn=lambda summary: summary.queries.percent_blocked,
+    ),
+    PiHoleStatisticEntityDescription(
+        key="forwarded_queries",
+        translation_key="forwarded_queries",
+        native_unit_of_measurement="queries",
+        icon="mdi:forwardburger",
+        value_fn=lambda summary: summary.queries.forwarded,
+    ),
+    PiHoleStatisticEntityDescription(
+        key="gravity_statistics",
+        translation_key="gravity_statistics",
+        native_unit_of_measurement="domains",
+        icon="mdi:domain",
+        state_class=SensorStateClass.TOTAL,
+        value_fn=lambda summary: summary.gravity.domains_being_blocked,
+        last_reset_fn=lambda summary: dt_util.utc_from_timestamp(
+            summary.gravity.last_update
+        ),
+    ),
+)
 
 
 class PiHoleStatisticSensor(PiHoleEntity, SensorEntity):
-    def __init__(self, coordinator, context, statistic_path: str, description: SensorEntityDescription, config: ConfigEntry, hass: HomeAssistant):
-        self._name = description.name
-        self._attr_available = False
-        self._keyword = 'statistics'
-        self._native_value = None
-        self._statistic_path = statistic_path
-        self.entity_description = description
-        self._attr_unique_id = f"{config.entry_id}/{self.entity_description.key}"
-        self._attr_state_class = SensorStateClass.TOTAL if self._statistic_path == "gravity" else SensorStateClass.MEASUREMENT
-        self._attr_has_entity_name = True
-        super().__init__(coordinator, self._name, config.entry_id, config, hass, context)
+    """Sensor that shows a statistic."""
 
-    @property
-    def has_entity_name(self):
-        return self._attr_has_entity_name
+    entity_description: PiHoleStatisticEntityDescription
 
     @callback
-    def _handle_coordinator_update(self):
-        if self._keyword in self.coordinator.data:
-            statistics = self.coordinator.data[self._keyword]
-
-            if self._statistic_path == "gravity":
-                self._native_value = statistics[f"{self._statistic_path}.domains_being_blocked"]
-                epoch = statistics[f"{self._statistic_path}.last_update"]
-                self._attr_last_reset = datetime.datetime.fromtimestamp(float(epoch))
-            else:
-                self._native_value = statistics[self._statistic_path]
-            self._attr_available = True
-            self.async_write_ha_state()
-        else:
-            raise HoleException(f'Failed to update entity {self._attr_unique_id}')
-
-    @property
-    def native_value(self):
-        return self._native_value
-    
-    @property
-    def last_reset(self):
-        if hasattr(self, '_attr_last_reset'):
-            return self._attr_last_reset
-        return None
-    
-    @property
-    def icon(self):
-        return self.entity_description.icon
-    
-    @property
-    def unit_of_measurement(self):
-        return self.entity_description.unit_of_measurement
-    
-    @property
-    def suggested_display_precision(self):
-        return self.entity_description.suggested_display_precision
+    def _update_attributes(self) -> None:
+        """Update the value."""
+        statistics = self.coordinator.data.statistics
+        self._attr_native_value = self.entity_description.value_fn(statistics)
+        if self.entity_description.last_reset_fn:
+            self._attr_last_reset = self.entity_description.last_reset_fn(statistics)

@@ -6,6 +6,9 @@
                 "title": "Steg 1. Instans namn",
                 "data": {
                     "name": "Namn för Pi-Hole instansen"
+                },
+                "data_description": {
+                    "name": "Används som namn på enheten i Home Assistant."
                 }
             },
             "host": {
@@ -16,14 +19,42 @@
                     "location": "Platsen för api exempelvis /api fast utan '/'",
                     "port": "Porten som är öppen för Pi-Hole",
                     "verify_ssl": "Verifiera SSL"
+                },
+                "data_description": {
+                    "host": "Adressen till Pi-Hole-instansen, utan http(s) och utan /api.",
+                    "scheme": "Välj https om Pi-Hole har ett certifikat.",
+                    "location": "Ändra bara om Pi-Hole ligger bakom en proxy med en annan sökväg.",
+                    "port": "Oftast 80 för http och 443 för https.",
+                    "verify_ssl": "Stäng av om Pi-Hole använder ett självsignerat certifikat."
                 }
             },
             "api": {
                 "title": "Steg 3. Instans autentisering",
                 "data": {
                     "api_key": "API Nyckel eller lösenord"
+                },
+                "data_description": {
+                    "api_key": "Skapa ett applösenord i Pi-Hole under Settings, Web interface / API. Det krävs om tvåfaktorsautentisering används."
+                }
+            },
+            "reauth_confirm": {
+                "title": "Logga in igen",
+                "description": "Pi-Hole godkänner inte den sparade API-nyckeln. Ange en ny.",
+                "data": {
+                    "api_key": "API Nyckel eller lösenord"
+                },
+                "data_description": {
+                    "api_key": "Skapa ett applösenord i Pi-Hole under Settings, Web interface / API. Det krävs om tvåfaktorsautentisering används."
                 }
             }
+        },
+        "error": {
+            "cannot_connect": "Det gick inte att ansluta till Pi-Hole. Kontrollera adressen, porten och certifikatet.",
+            "invalid_auth": "Pi-Hole godkänner inte API-nyckeln.",
+            "invalid_url": "Uppgifterna bildar inte en giltig adress."
+        },
+        "abort": {
+            "reauth_successful": "Den nya API-nyckeln är sparad."
         }
     },
     "services": {
@@ -39,6 +70,11 @@
         }
     },
     "entity": {
+        "switch": {
+            "pi_hole_switch": {
+                "name": "Pi-Hole"
+            }
+        },
         "sensor": {
             "hole_blocking": {
                 "name": "Pi-Hole-blockering"
@@ -106,6 +142,17 @@
     "system_health": {
         "info": {
             "can_reach_server": "Kan nå Pi-Hole"
+        }
+    },
+    "exceptions": {
+        "action_failed": {
+            "message": "Pi-Hole kunde inte utföra åtgärden: {error}"
+        },
+        "invalid_auth": {
+            "message": "Pi-Hole godkänner inte API-nyckeln."
+        },
+        "update_failed": {
+            "message": "Det gick inte att hämta data från Pi-Hole: {error}"
         }
     }
 }

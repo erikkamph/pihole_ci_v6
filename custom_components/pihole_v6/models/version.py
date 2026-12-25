@@ -1,35 +1,60 @@
-from pydantic import BaseModel, Field
-from typing import Optional
+"""Models for the versions."""
+
+from pydantic import BaseModel, Field, field_validator
 
 
 class Local(BaseModel):
-    branch: Optional[str] = Field(default=None)
-    version: Optional[str] = Field(default=None)
-    hash: Optional[str] = Field(default=None)
+    """Installed version."""
+
+    branch: str | None = Field(default=None)
+    version: str | None = Field(default=None)
+    hash: str | None = Field(default=None)
 
 
 class Remote(BaseModel):
-    version: Optional[str] = Field(default=None)
-    hash: Optional[str] = Field(default=None)
+    """Latest version."""
 
-
-class Docker(BaseModel):
-    local: Optional[str] = Field(default=None)
-    remote: Optional[str] = Field(default=None)
+    version: str | None = Field(default=None)
+    hash: str | None = Field(default=None)
 
 
 class BaseVersionInfo(BaseModel):
-    local: Optional[Local] = Field(default=None)
-    remote: Optional[Remote] = Field(default=None)
+    """Versions of a component."""
+
+    local: Local = Field(default_factory=Local)
+    remote: Remote = Field(default_factory=Remote)
+
+    @field_validator("local", "remote", mode="before")
+    @classmethod
+    def empty_if_missing(cls, value: object) -> object:
+        """Use an empty version when Pi-Hole doesn't know it."""
+        return {} if value is None else value
 
 
 class Version(BaseModel):
-    core: Optional[BaseVersionInfo] = Field(default=None)
-    web: Optional[BaseVersionInfo] = Field(default=None)
-    ftl: Optional[BaseVersionInfo] = Field(default=None)
+    """Versions of all components."""
+
+    core: BaseVersionInfo = Field(default_factory=BaseVersionInfo)
+    web: BaseVersionInfo = Field(default_factory=BaseVersionInfo)
+    ftl: BaseVersionInfo = Field(default_factory=BaseVersionInfo)
+
+    @field_validator("core", "web", "ftl", mode="before")
+    @classmethod
+    def empty_if_missing(cls, value: object) -> object:
+        """Use empty versions when Pi-Hole doesn't know them."""
+        return {} if value is None else value
 
 
 class PiHoleVersionInfo(BaseModel):
-    version: Optional[Version] = Field(default=None)
-    docker: Optional[Docker] = Field(default=None)
-    took: Optional[float] = Field(default=None)
+    """Response with the versions."""
+
+    version: Version = Field(default_factory=Version)
+    took: float | None = Field(default=None)
+
+    def component(self, name: str) -> BaseVersionInfo:
+        """Return the versions of a component."""
+        return {
+            "core": self.version.core,
+            "web": self.version.web,
+            "ftl": self.version.ftl,
+        }[name]

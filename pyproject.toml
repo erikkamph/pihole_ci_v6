@@ -1,0 +1,19 @@
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "--cov=custom_components.pihole_v6 --cov-report=term-missing --cov-fail-under=95"
+
+[tool.mypy]
+strict = true
+files = ["custom_components/pihole_v6"]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["homeassistant.*"]
+follow_imports = "silent"
+implicit_reexport = true
+
+# Home Assistant replaces voluptuous with a compatible library when it starts
+[[tool.mypy.overrides]]
+module = ["voluptuous"]
+follow_imports = "skip"

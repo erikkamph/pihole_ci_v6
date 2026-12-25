@@ -1,233 +1,128 @@
+"""Update entities of the Pi-Hole V6 integration."""
+
+import io
+from pathlib import Path
+import shutil
+from typing import Any
+import zipfile
+
+from homeassistant.components.update import (
+    UpdateEntity,
+    UpdateEntityDescription,
+    UpdateEntityFeature,
+)
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.components.update import UpdateEntity, UpdateEntityDescription, UpdateEntityFeature
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from .coordinator import PiHoleConfigEntry
 from .entity import PiHoleEntity
-from .coordinator import PiHoleUpdateCoordinator
-import os, shutil, zipfile, io
-from .models.const import DOMAIN
+from .exceptions import HoleException
+from .models.const import DOMAIN, INTEGRATION_REPOSITORY
+
+PARALLEL_UPDATES = 1
+
+COMPONENT_REPOSITORIES = {"core": "pi-hole", "ftl": "FTL", "web": "web"}
 
 
-async def async_setup_entry(hass: HomeAssistant,
-                            config: ConfigEntry,
-                            async_add_entities: AddEntitiesCallback):
-    updates = {
-        'core': {
-            'name': "Update available (Core)",
-            'key': "core_update_available",
-            'translation_key': "core_update_available"
-        },
-        'ftl': {
-            'name': "Update available (FTL)",
-            'key': "ftl_update_available",
-            'translation_key': "ftl_update_available"
-        },
-        'web': {
-            'name': "Update available (Web)",
-            'key': "web_update_available",
-            'translation_key': "web_update_available"
-        },
-    }
-
-    update_entities = []
-    for key in updates.keys():
-        description = UpdateEntityDescription(**updates[key])
-        update_entities.append(
-            PiHoleComponentUpdate(
-                config.runtime_data.coordinator,
-                config.entry_id,
-                config,
-                hass,
-                description,
-                key,
-                0
-            )
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: PiHoleConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Set up the update entities."""
+    coordinator = entry.runtime_data
+    entities: list[PiHoleEntity] = [
+        PiHoleComponentUpdate(
+            coordinator,
+            UpdateEntityDescription(
+                key=f"{component}_update_available",
+                translation_key=f"{component}_update_available",
+                icon="mdi:pi-hole",
+            ),
         )
-
-    integration_description = UpdateEntityDescription(
-        name="Pi-Hole V6",
-        key="integration_update_available",
-        translation_key="integration_update_available"
-    )
-    update_entities.append(
+        for component in COMPONENT_REPOSITORIES
+    ]
+    entities.append(
         IntegrationUpdate(
-            config.runtime_data.coordinator,
-            config.entry_id,
-            config,
-            hass,
-            integration_description,
-            0
+            coordinator,
+            UpdateEntityDescription(
+                key=INTEGRATION_REPOSITORY,
+                translation_key="integration_update_available",
+                icon="mdi:pi-hole",
+            ),
         )
     )
-    config.runtime_data.entities = update_entities
-    async_add_entities(update_entities)
+    async_add_entities(entities)
 
 
 class IntegrationUpdate(PiHoleEntity, UpdateEntity):
-    def __init__(self,
-                 coordinator: PiHoleUpdateCoordinator,
-                 server_unique_id: str,
-                 config_entry: ConfigEntry,
-                 hass: HomeAssistant,
-                 description: UpdateEntityDescription,
-                 context = None):
-        super().__init__(coordinator, description.name, server_unique_id, config_entry, hass, context)
-        self.entity_description = description
-        self._attr_has_entity_name = True
-        self._key = 'erikkamph/pihole_ci_v6'
-        self._manifest_data = config_entry.runtime_data.manifest
-        self._attr_installed_version = f"v{self._manifest_data['version']}"
-        self._attr_unique_id = f"{server_unique_id}/{self._key}"
-        self._attr_latest_version = ""
-        self._attr_release_url = ""
-        self._attr_available = False
-        self._attr_supported_features = (UpdateEntityFeature.RELEASE_NOTES | UpdateEntityFeature.INSTALL | UpdateEntityFeature.PROGRESS | UpdateEntityFeature.BACKUP)
-        self._attr_zip_url = ""
-        self._attr_icon = "mdi:pi-hole"
+    """Update of this integration."""
+
+    _attr_supported_features = (
+        UpdateEntityFeature.RELEASE_NOTES
+        | UpdateEntityFeature.INSTALL
+        | UpdateEntityFeature.PROGRESS
+        | UpdateEntityFeature.BACKUP
+    )
 
     @callback
-    def _handle_coordinator_update(self):
-        if self._key in self.coordinator.data:
-            data = self.coordinator.data[self._key]
-            self._attr_latest_version = data['latest_version']
-            self._attr_release_url = data['release_url']
-            self._attr_zip_url = data['zip_file']
-            self._attr_available = True
-            self.async_write_ha_state()
-    
-    @property
-    def icon(self):
-        return self._attr_icon
+    def _update_attributes(self) -> None:
+        """Update the versions."""
+        self._attr_installed_version = self.coordinator.integration_version
+        if release := self.coordinator.data.release:
+            self._attr_latest_version = release.tag_name
+            self._attr_release_url = release.html_url
 
-    @property
-    def latest_version(self):
-        return self._attr_latest_version
-    
-    @property
-    def installed_version(self):
-        return self._attr_installed_version
-    
-    @property
-    def release_url(self):
-        return self._attr_release_url
-    
-    async def async_release_notes(self):
-        if self._key in self.coordinator.data:
-            data = self.coordinator.data[self._key]
-            release_notes = data['release_notes']
-            return release_notes
-        return None
-    
-    @property
-    def update_percentage(self):
-        return self._attr_update_percentage
-    
-    async def backup_integration(self):
-        integration = self.hass.config.path(f'custom_components/{DOMAIN}')
-        integration_backup = f"{integration}.bak"
-        shutil.move(integration, integration_backup)
+    async def async_release_notes(self) -> str | None:
+        """Return the release notes."""
+        release = self.coordinator.data.release
+        return release.body if release else None
 
-    async def update_integration(self, version: str | None):
-        integration = self.hass.config.path(f'custom_components/{DOMAIN}')
-        session = async_get_clientsession(self.hass)
-        async with session.get(self._attr_zip_url) as r:
-            zip_data = await r.read()
-        self._attr_update_percentage = 50
-        self.async_write_ha_state()
-        
-        file = zipfile.ZipFile(io.BytesIO(zip_data))
-        file.extractall(integration)
-        self._attr_update_percentage = 100
-        self.async_write_ha_state()
-
-    async def async_install_with_progress(self, version: str | None, backup: bool):
+    async def async_install(
+        self, version: str | None, backup: bool, **kwargs: Any
+    ) -> None:
+        """Install the latest release, it is used after a restart."""
         self._attr_in_progress = True
         self.async_write_ha_state()
+        await self._async_run(self._async_update_integration(backup))
 
+    async def _async_update_integration(self, backup: bool) -> None:
+        """Download the release and replace the files."""
+        release = self.coordinator.data.release
+        if release is None or release.zip_url is None:
+            raise HoleException("The release has no file to install")
+
+        data = await self.coordinator.device.download(release.zip_url)
+        await self.hass.async_add_executor_job(self._replace_files, data, backup)
+
+    def _replace_files(self, data: bytes, backup: bool) -> None:
+        """Replace the files of the integration."""
+        path = Path(self.hass.config.path("custom_components", DOMAIN))
+        # Not in custom_components, Home Assistant would load the backup as well
+        backup_path = Path(self.hass.config.path(f"{DOMAIN}.bak"))
         try:
-            if self._attr_zip_url:
+            with zipfile.ZipFile(io.BytesIO(data)) as file:
                 if backup:
-                    await self.backup_integration()
-                    self._attr_update_percentage = 30
-                    self.async_write_ha_state()
-
-                await self.update_integration(version)
-        finally:
-            self._attr_in_progress = False
-            self.async_write_ha_state()
-
+                    shutil.rmtree(backup_path, ignore_errors=True)
+                    shutil.copytree(path, backup_path)
+                file.extractall(path)
+        except (OSError, zipfile.BadZipFile) as err:
+            raise HoleException(f"Could not replace the files: {err}") from err
 
 
 class PiHoleComponentUpdate(PiHoleEntity, UpdateEntity):
-    def __init__(self, coordinator: PiHoleUpdateCoordinator,
-                 server_unique_id: str,
-                 config_entry: ConfigEntry,
-                 hass: HomeAssistant,
-                 entity_description: UpdateEntityDescription,
-                 key: str,
-                 context = None):
-        super().__init__(coordinator,
-                         entity_description.name,
-                         server_unique_id,
-                         config_entry,
-                         hass,
-                         context)
-        self.entity_description = entity_description
-        self._attr_has_entity_name = True
-        self._attr_available = False
-        self._attr_unique_id = f"{self._server_unique_id}/{entity_description.key}"
-        self._attr_latest_version = None
-        self._attr_installed_version = None
-        self._key = key
-        self._attr_icon = "mdi:pi-hole"
+    """Update of a component of Pi-Hole."""
 
-        self._repo = "https://github.com/pi-hole/"
-        self._release = "/releases/tag"
-        
-        match self._key:
-            case 'core':
-                self._release_url_base = f"{self._repo}pi-hole{self._release}"
-            case 'ftl':
-                self._release_url_base = f"{self._repo}FTL{self._release}"
-            case 'web':
-                self._release_url_base = f"{self._repo}web{self._release}"
-    
-    @property
-    def icon(self):
-        return self._attr_icon
-    
     @callback
-    def _handle_coordinator_update(self):
-        if 'versions' in self.coordinator.data:
-            versions = self.coordinator.data['versions']
-            match self._key:
-                case 'core':
-                    self._attr_installed_version = versions.version.core.local.version
-                    self._attr_latest_version = versions.version.core.remote.version
-                case 'web':
-                    self._attr_installed_version = versions.version.web.local.version
-                    self._attr_latest_version = versions.version.web.remote.version
-                case 'ftl':
-                    self._attr_installed_version = versions.version.ftl.local.version
-                    self._attr_latest_version = versions.version.ftl.remote.version
-        self.async_write_ha_state()
-    
-    @property
-    def latest_version(self):
-        return self._attr_latest_version
-    
-    @property
-    def installed_version(self):
-        return self._attr_installed_version
-    
-    @property
-    def release_url(self):
-        try:
-            if not self.version_is_newer(self._attr_latest_version, self._attr_installed_version):
-                version = self._attr_installed_version
-            else:
-                version = self._attr_latest_version
-            return f"{self._release_url_base}/{version}"
-        except Exception:
-            return f"{self._release_url_base}/{self._attr_installed_version}"
+    def _update_attributes(self) -> None:
+        """Update the versions."""
+        component = self.entity_description.key.removesuffix("_update_available")
+        versions = self.coordinator.data.versions.component(component)
+        installed = self._attr_installed_version = versions.local.version
+        latest = self._attr_latest_version = versions.remote.version
+
+        version = installed
+        if latest and installed and self.version_is_newer(latest, installed):
+            version = latest
+        repository = f"https://github.com/pi-hole/{COMPONENT_REPOSITORIES[component]}"
+        self._attr_release_url = f"{repository}/releases/tag/{version}"

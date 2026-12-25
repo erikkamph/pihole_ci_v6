@@ -1,37 +1,57 @@
-from .hole import PiHole
-from homeassistant.config_entries import ConfigEntry
-from .coordinator import PiHoleUpdateCoordinator
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from typing import Any
+"""Base entity of the Pi-Hole V6 integration."""
+
+from collections.abc import Awaitable
+
+from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity import EntityDescription
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from .coordinator import PiHoleUpdateCoordinator
+from .exceptions import HoleException
 from .models.const import DOMAIN
-from homeassistant.core import HomeAssistant
 
 
 class PiHoleEntity(CoordinatorEntity[PiHoleUpdateCoordinator]):
-    def __init__(self, 
-                 coordinator: PiHoleUpdateCoordinator,
-                 name: str,
-                 server_unique_id: str,
-                 config_entry: ConfigEntry,
-                 hass: HomeAssistant,
-                 context: Any | None = None):
-        super().__init__(coordinator, context)
-        self._name = name
-        self._server_unique_id = server_unique_id
-        self.api = PiHole(hass, config_entry)
-    
-    async def async_added_to_hass(self) -> None:
-        """Show the data that is already fetched instead of waiting for the next poll."""
-        await super().async_added_to_hass()
-        self._handle_coordinator_update()
+    """Base for all entities."""
 
-    @property
-    def device_info(self):
-        return DeviceInfo(
-            identifiers={(DOMAIN, self._server_unique_id)},
-            name=self.coordinator.config_entry.title,
+    _attr_has_entity_name = True
+
+    def __init__(
+        self, coordinator: PiHoleUpdateCoordinator, description: EntityDescription
+    ) -> None:
+        """Initialize the entity."""
+        super().__init__(coordinator)
+        self.entity_description = description
+        entry = coordinator.config_entry
+        self._attr_unique_id = f"{entry.entry_id}/{description.key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=entry.title,
             manufacturer="Pi-Hole",
-            configuration_url=self.api.config.api_url,
-            sw_version="6.0.5",
+            configuration_url=coordinator.device.config.api_url,
+            sw_version=coordinator.data.versions.component("core").local.version,
         )
+        self._update_attributes()
+
+    @callback
+    def _update_attributes(self) -> None:
+        """Update the attributes from the data of the coordinator."""
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Handle new data."""
+        self._update_attributes()
+        super()._handle_coordinator_update()
+
+    async def _async_run(self, action: Awaitable[None]) -> None:
+        """Run an action and tell the user if it fails."""
+        try:
+            await action
+        except HoleException as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="action_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err

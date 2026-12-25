@@ -6,6 +6,9 @@
                 "title": "Step 1. Instance name",
                 "data": {
                     "name": "Name of the Pi-Hole instance"
+                },
+                "data_description": {
+                    "name": "Used as the name of the device in Home Assistant."
                 }
             },
             "host": {
@@ -16,14 +19,42 @@
                     "location": "The location of the api e.g. /api but without '/'",
                     "port": "The port that pihole is hosted on",
                     "verify_ssl": "Verify SSL"
+                },
+                "data_description": {
+                    "host": "Address of the Pi-Hole instance, without http(s) and without /api.",
+                    "scheme": "Use https if Pi-Hole has a certificate.",
+                    "location": "Only change this if Pi-Hole is behind a proxy with another path.",
+                    "port": "Usually 80 for http and 443 for https.",
+                    "verify_ssl": "Turn this off if Pi-Hole uses a self-signed certificate."
                 }
             },
             "api": {
                 "title": "Step 3. Instance authentication",
                 "data": {
                     "api_key": "API Key or Password"
+                },
+                "data_description": {
+                    "api_key": "Create an app password in Pi-Hole under Settings, Web interface / API. It is required if two-factor authentication is used."
+                }
+            },
+            "reauth_confirm": {
+                "title": "Sign in again",
+                "description": "Pi-Hole doesn't accept the saved API key. Enter a new one.",
+                "data": {
+                    "api_key": "API Key or Password"
+                },
+                "data_description": {
+                    "api_key": "Create an app password in Pi-Hole under Settings, Web interface / API. It is required if two-factor authentication is used."
                 }
             }
+        },
+        "error": {
+            "cannot_connect": "Could not connect to Pi-Hole. Check the address, the port and the certificate.",
+            "invalid_auth": "Pi-Hole doesn't accept the API key.",
+            "invalid_url": "The details don't make up a valid address."
+        },
+        "abort": {
+            "reauth_successful": "The new API key is saved."
         }
     },
     "services": {
@@ -39,6 +70,11 @@
         }
     },
     "entity": {
+        "switch": {
+            "pi_hole_switch": {
+                "name": "Pi-Hole"
+            }
+        },
         "sensor": {
             "hole_blocking": {
                 "name": "Pi-Hole Blocking"
@@ -106,6 +142,17 @@
     "system_health": {
         "info": {
             "can_reach_server": "Can reach Pi-Hole"
+        }
+    },
+    "exceptions": {
+        "action_failed": {
+            "message": "Pi-Hole could not run the action: {error}"
+        },
+        "invalid_auth": {
+            "message": "Pi-Hole doesn't accept the API key."
+        },
+        "update_failed": {
+            "message": "Could not fetch data from Pi-Hole: {error}"
         }
     }
 }

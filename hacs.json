@@ -4,7 +4,7 @@
     "hide_default_branch": true,
     "hacs": "2.0.0",
     "country": "SE",
-    "homeassistant": "2025.3",
+    "homeassistant": "2026.3.0",
     "zip_release": true,
     "render_readme": true
 }

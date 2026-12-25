@@ -1,0 +1,6 @@
+# The version that Home Assistant uses, the test plugin doesn't pin it
+habluetooth==7.1.2
+mypy==2.5.0
+pydantic>=2.10.6
+pytest-homeassistant-custom-component==0.13.375
+validators==0.36.0

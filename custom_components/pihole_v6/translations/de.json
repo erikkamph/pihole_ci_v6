@@ -6,6 +6,9 @@
                 "title": "Schritt 1. Instanzname",
                 "data": {
                     "name": "Name der Pi-hole-Instanz"
+                },
+                "data_description": {
+                    "name": "Wird als Name des Geräts in Home Assistant verwendet."
                 }
             },
             "host": {
@@ -16,14 +19,42 @@
                     "location": "API-Pfad, z. B. /api, aber ohne führenden Schrägstrich",
                     "port": "Port, auf dem Pi-hole erreichbar ist",
                     "verify_ssl": "SSL-Zertifikat prüfen"
+                },
+                "data_description": {
+                    "host": "Adresse der Pi-hole-Instanz, ohne http(s) und ohne /api.",
+                    "scheme": "https wählen, wenn Pi-hole ein Zertifikat hat.",
+                    "location": "Nur ändern, wenn Pi-hole hinter einem Proxy mit einem anderen Pfad liegt.",
+                    "port": "Meist 80 für http und 443 für https.",
+                    "verify_ssl": "Deaktivieren, wenn Pi-hole ein selbstsigniertes Zertifikat verwendet."
                 }
             },
             "api": {
                 "title": "Schritt 3. Anmeldung an der Instanz",
                 "data": {
                     "api_key": "API-Schlüssel oder Passwort"
+                },
+                "data_description": {
+                    "api_key": "In Pi-hole unter Settings, Web interface / API ein App-Passwort erstellen. Bei Zwei-Faktor-Authentifizierung ist es erforderlich."
+                }
+            },
+            "reauth_confirm": {
+                "title": "Erneut anmelden",
+                "description": "Pi-hole akzeptiert den gespeicherten API-Schlüssel nicht. Bitte einen neuen eingeben.",
+                "data": {
+                    "api_key": "API-Schlüssel oder Passwort"
+                },
+                "data_description": {
+                    "api_key": "In Pi-hole unter Settings, Web interface / API ein App-Passwort erstellen. Bei Zwei-Faktor-Authentifizierung ist es erforderlich."
                 }
             }
+        },
+        "error": {
+            "cannot_connect": "Verbindung zu Pi-hole nicht möglich. Bitte Adresse, Port und Zertifikat prüfen.",
+            "invalid_auth": "Pi-hole akzeptiert den API-Schlüssel nicht.",
+            "invalid_url": "Die Angaben ergeben keine gültige Adresse."
+        },
+        "abort": {
+            "reauth_successful": "Der neue API-Schlüssel wurde gespeichert."
         }
     },
     "services": {
@@ -39,6 +70,11 @@
         }
     },
     "entity": {
+        "switch": {
+            "pi_hole_switch": {
+                "name": "Pi-Hole"
+            }
+        },
         "sensor": {
             "hole_blocking": {
                 "name": "Pi-hole-Blockierung"
@@ -106,6 +142,17 @@
     "system_health": {
         "info": {
             "can_reach_server": "Pi-hole erreichbar"
+        }
+    },
+    "exceptions": {
+        "action_failed": {
+            "message": "Pi-hole konnte die Aktion nicht ausführen: {error}"
+        },
+        "invalid_auth": {
+            "message": "Pi-hole akzeptiert den API-Schlüssel nicht."
+        },
+        "update_failed": {
+            "message": "Daten konnten nicht von Pi-hole abgerufen werden: {error}"
         }
     }
 }

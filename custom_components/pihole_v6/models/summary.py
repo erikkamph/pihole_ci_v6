@@ -1,7 +1,11 @@
+"""Models for the statistics."""
+
 from pydantic import BaseModel
 
 
 class Replies(BaseModel):
+    """Queries by type of reply."""
+
     UNKNOWN: int
     NODATA: int
     NXDOMAIN: int
@@ -19,6 +23,8 @@ class Replies(BaseModel):
 
 
 class Status(BaseModel):
+    """Queries by status."""
+
     UNKNOWN: int
     GRAVITY: int
     FORWARDED: int
@@ -41,6 +47,8 @@ class Status(BaseModel):
 
 
 class Types(BaseModel):
+    """Queries by type."""
+
     A: int
     AAAA: int
     ANY: int
@@ -60,16 +68,22 @@ class Types(BaseModel):
 
 
 class Clients(BaseModel):
+    """Number of clients."""
+
     active: int
     total: int
 
 
 class Gravity(BaseModel):
+    """Domains found in Gravity."""
+
     domains_being_blocked: int
     last_update: int
 
 
 class Queries(BaseModel):
+    """Statistics of the queries."""
+
     total: int
     blocked: int
     percent_blocked: float
@@ -83,6 +97,8 @@ class Queries(BaseModel):
 
 
 class PiHoleSummary(BaseModel):
+    """Response with the statistics."""
+
     queries: Queries
     clients: Clients
     gravity: Gravity

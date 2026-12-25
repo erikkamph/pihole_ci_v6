@@ -1,31 +1,27 @@
-from pydantic import BaseModel, PlainSerializer, Field
-from enum import Enum
-from typing_extensions import Annotated
-from typing import Optional
+"""Models for the blocking."""
+
+from enum import StrEnum
+
+from pydantic import BaseModel, Field
 
 
-class BlockingEnum(str, Enum):
-    enabled='enabled'
-    disabled='disabled'
-    failed='failed'
-    unknown='unknown'
+class BlockingEnum(StrEnum):
+    """Status of the blocking."""
+
+    enabled = "enabled"
+    disabled = "disabled"
+    failed = "failed"
+    unknown = "unknown"
 
 
 class PiHoleDnsBlocking(BaseModel):
+    """Response with the status of the blocking."""
+
     blocking: BlockingEnum
-    timer: Optional[float] = Field(default=None)
+    timer: float | None = Field(default=None)
     took: float
 
     @property
-    def is_blocking(self):
-        match self.blocking:
-            case BlockingEnum.disabled:
-                return False
-            case BlockingEnum.enabled:
-                return True
-            case BlockingEnum.failed:
-                return True
-            case BlockingEnum.unknown:
-                return False
-            case _:
-                return False
+    def is_blocking(self) -> bool:
+        """Return if the blocking is enabled."""
+        return self.blocking in (BlockingEnum.enabled, BlockingEnum.failed)

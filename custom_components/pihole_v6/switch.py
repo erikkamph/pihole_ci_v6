@@ -1,93 +1,56 @@
-import logging
+"""Switch that enables and disables the blocking."""
+
 from datetime import timedelta
 from typing import Any
-import voluptuous as vol
 
-from homeassistant.components.switch import SwitchEntity
-from homeassistant.core import callback
+from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from uuid import uuid4
+from .coordinator import PiHoleConfigEntry
 from .entity import PiHoleEntity
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback, async_get_current_platform
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.helpers import config_validation as cv
-from .models.const import (
-    SERVICE_DISABLE,
-    SERVICE_DISABLE_ATTR_DURATION,
-    DOMAIN
+from .models.const import DEFAULT_DISABLE_DURATION
+
+PARALLEL_UPDATES = 1
+
+SWITCH = SwitchEntityDescription(
+    key="pi_hole_switch",
+    translation_key="pi_hole_switch",
+    icon="mdi:pi-hole",
 )
-from .hole import PiHole
-
-_LOGGER = logging.getLogger(__name__)
 
 
-async def async_setup_entry(hass: HomeAssistant,
-                            entry: ConfigEntry,
-                            async_add_entities: AddEntitiesCallback):
-    switches = [ToggleHole(hass, entry, 0)]
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: PiHoleConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Set up the switch."""
+    async_add_entities([ToggleHole(entry.runtime_data, SWITCH)])
 
-    async_add_entities(switches)
-    entry.runtime_data.entities = switches
-
-    platform = async_get_current_platform()
-    platform.async_register_entity_service(
-        SERVICE_DISABLE,
-        {
-            vol.Required(SERVICE_DISABLE_ATTR_DURATION): vol.All(
-                cv.time_period_str, cv.positive_timedelta
-            )
-        },
-        "async_disable"
-    )
-    
 
 class ToggleHole(PiHoleEntity, SwitchEntity):
-    def __init__(self, hass: HomeAssistant, config: ConfigEntry, idx: int):
-        self._is_on = True
-        self._idx = idx
-        self._name = "Pi-Hole"
-        self.device = PiHole(hass, config)
-        self._attr_unique_id = f"{config.entry_id}/{self._name.lower().replace("-", "_")}_switch"
-        super().__init__(config.runtime_data.coordinator, name=self._name, server_unique_id=config.entry_id, config_entry=config, context=self._idx, hass=hass)
+    """Switch that enables and disables the blocking."""
 
     @callback
-    def _handle_coordinator_update(self) -> None:
-        blocking = self.coordinator.data['blocking']
-        self._is_on = blocking.is_blocking
-        self.async_write_ha_state()
-    
-    @property
-    def name(self) -> str:
-        return self._name
+    def _update_attributes(self) -> None:
+        """Update the state."""
+        self._attr_is_on = self.coordinator.data.blocking.is_blocking
 
-    @property
-    def icon(self) -> str:
-        return "mdi:pi-hole"
-    
-    @property
-    def unique_id(self) -> str:
-        return self._attr_unique_id
-    
-    @property
-    def is_on(self) -> bool:
-        return self._is_on
-    
-    async def async_turn_on(self, **kwargs):
-        await self.device.toggle()
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Enable the blocking."""
+        await self._async_run(self.coordinator.device.toggle())
         await self.coordinator.async_request_refresh()
 
-    async def async_turn_off(self, **kwargs):
-        await self.async_disable(timedelta(minutes=5))
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Disable the blocking for the default duration."""
+        await self.async_disable(DEFAULT_DISABLE_DURATION)
 
-    async def async_disable(self, duration: Any = None, **kwargs):
-        duration_seconds = duration.total_seconds() if isinstance(duration, timedelta) else duration
-        try:
-            await self.device.toggle(
-                blocking=False,
-                timer=duration_seconds
+    async def async_disable(self, duration: timedelta) -> None:
+        """Disable the blocking for a duration."""
+        await self._async_run(
+            self.coordinator.device.toggle(
+                blocking=False, timer=duration.total_seconds()
             )
-            await self.coordinator.async_request_refresh()
-        except Exception as error:
-            _LOGGER.exception(str(error), stack_info=True)
-            return True
+        )
+        await self.coordinator.async_request_refresh()
